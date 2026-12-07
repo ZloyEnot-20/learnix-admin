@@ -28,15 +28,14 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       await login(email, password)
-      router.replace("/panel/dashboard")
+      // Keep LoginSkeleton until /panel mounts; do not clear submitting on success.
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Login failed")
-    } finally {
       setSubmitting(false)
     }
   }
 
-  if (loading) {
+  if (loading || user || submitting) {
     return <LoginSkeleton />
   }
 
@@ -64,8 +63,8 @@ export default function LoginPage() {
               />
             </div>
             {error && <p className="text-sm text-red-600">{error}</p>}
-            <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting ? "Signing in…" : "Sign in"}
+            <Button type="submit" className="w-full">
+              Sign in
             </Button>
           </form>
         </CardContent>

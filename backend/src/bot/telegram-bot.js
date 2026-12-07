@@ -14,7 +14,10 @@ import { sendMessage, esc } from "../services/telegram.service.js"
 const TOKEN = env.telegram.botToken
 const CLAIM_CODE_RE = /^\d{6}$/
 
-const BTN_ORG = "🏢 Men tashkilotman"
+const BTN_ORG = "Men tashkilotman"
+const BTN_ORG_RU = "Я представитель организации"
+const BTN_ORG_LEGACY = "🏢 Men tashkilotman"
+
 const ROLE_KEYBOARD = {
   keyboard: [[{ text: BTN_ORG }]],
   resize_keyboard: true,
@@ -40,23 +43,60 @@ function resetAttempts(chatId) {
   attempts.delete(chatId)
 }
 
-async function redeemOwnerClaim(chatId, rawCode) {
+function isOrgButton(text) {
+  return text === BTN_ORG || text === BTN_ORG_RU || text === BTN_ORG_LEGACY
+}
+
+function resolveLang(languageCode) {
+  if (!languageCode) return "uz"
+  const code = String(languageCode).toLowerCase()
+  if (code.startsWith("ru")) return "ru"
+  return "uz"
+}
+
+async function redeemOwnerClaim(chatId, rawCode, lang = "uz") {
   const code = String(rawCode ?? "").replace(/\D/g, "")
   if (!CLAIM_CODE_RE.test(code)) {
     await sendMessage(
       chatId,
-      "❌ This doesn't look like a 6-digit code. Send the code from the platform admin (e.g. <code>048213</code>).",
+      lang === "ru"
+        ? [
+            "<b>Неверный формат кода</b>",
+            "",
+            "Код должен содержать 6 цифр.",
+            "Пример: <code>048213</code>",
+            "",
+            "Проверьте код и отправьте его ещё раз.",
+          ].join("\n")
+        : [
+            "<b>Noto'g'ri format</b>",
+            "",
+            "Kod 6 ta raqamdan iborat bo'lishi kerak.",
+            "Misol: <code>048213</code>",
+            "",
+            "Tekshirib, qayta yuboring.",
+          ].join("\n"),
     )
     return
   }
 
   const claim = await OwnerClaim.findOne({ code, usedAt: null }).select("+password")
   if (!claim) {
-    await sendMessage(chatId, "❌ Code not found or already used. Contact the platform administrator.")
+    await sendMessage(
+      chatId,
+      lang === "ru"
+        ? "Код не найден или уже использован. Обратитесь к администратору платформы."
+        : "Bunday kod topilmadi yoki allaqachon ishlatilgan. Platforma administratoriga murojaat qiling.",
+    )
     return
   }
   if (new Date(claim.expiresAt).getTime() < Date.now()) {
-    await sendMessage(chatId, "⌛ This code has expired. Request a new one from the platform administrator.")
+    await sendMessage(
+      chatId,
+      lang === "ru"
+        ? "Срок действия кода истёк. Запросите новый код у администратора платформы."
+        : "Bu kodning muddati tugagan. Platformadan yangi kod so'rang.",
+    )
     return
   }
 
@@ -65,7 +105,12 @@ async function redeemOwnerClaim(chatId, rawCode) {
     Organization.findById(claim.orgId),
   ])
   if (!owner || owner.role !== "owner") {
-    await sendMessage(chatId, "❌ Owner account not found. Contact the platform administrator.")
+    await sendMessage(
+      chatId,
+      lang === "ru"
+        ? "Владелец организации не найден. Обратитесь к администратору платформы."
+        : "Tashkilot egasi topilmadi. Platforma administratoriga murojaat qiling.",
+    )
     return
   }
 
@@ -78,20 +123,36 @@ async function redeemOwnerClaim(chatId, rawCode) {
   resetAttempts(chatId)
 
   const login = owner.login ?? owner.email
-  const orgLabel = org ? `${org.name} (${org.subdomain}.learnix)` : "your organization"
+  const orgLabel =
+    org
+      ? `${org.name} (${org.subdomain}.learnix)`
+      : lang === "ru"
+        ? "ваша организация"
+        : "tashkilotingiz"
 
   await sendMessage(
     chatId,
-    [
-      "🔑 <b>Organization owner credentials</b>",
-      "",
-      `🏢 ${esc(orgLabel)}`,
-      `👤 ${esc(owner.name)}`,
-      `Login: <code>${esc(login)}</code>`,
-      `Password: <code>${esc(password)}</code>`,
-      "",
-      "Sign in with these credentials. Do not share your password.",
-    ].join("\n"),
+    lang === "ru"
+      ? [
+          "<b>Данные для входа в организацию</b>",
+          "",
+          esc(orgLabel),
+          esc(owner.name),
+          `Логин: <code>${esc(login)}</code>`,
+          `Пароль: <code>${esc(password)}</code>`,
+          "",
+          "Войдите на сайт с этими данными. Никому не сообщайте пароль.",
+        ].join("\n")
+      : [
+          "<b>Tashkilot kirish ma'lumotlari</b>",
+          "",
+          esc(orgLabel),
+          esc(owner.name),
+          `Login: <code>${esc(login)}</code>`,
+          `Parol: <code>${esc(password)}</code>`,
+          "",
+          "Saytga shu login va parol bilan kiring. Parolni hech kimga bermang.",
+        ].join("\n"),
   )
 }
 
@@ -101,47 +162,73 @@ async function handleUpdate(update) {
 
   const chatId = msg.chat.id
   const text = msg.text.trim()
+  const lang = resolveLang(msg.from?.language_code)
 
   if (text === "/start") {
     await sendMessage(
       chatId,
-      [
-        "👋 <b>Learnix Platform</b>",
-        "",
-        "Tap <b>Men tashkilotman</b> below, then send the 6-digit confirmation code",
-        "you received when your organization was created.",
-        "You will receive your login and password here.",
-      ].join("\n"),
+      lang === "ru"
+        ? [
+            "<b>Learnix Platform</b>",
+            "",
+            "Нажмите «Я представитель организации» ниже, затем отправьте 6-значный код подтверждения,",
+            "который вы получили при создании организации.",
+            "Логин и пароль придут в этот чат.",
+          ].join("\n")
+        : [
+            "<b>Learnix Platform</b>",
+            "",
+            "Pastdagi «Men tashkilotman» tugmasini bosing, so'ng tashkilot yaratilganda berilgan",
+            "6 xonali tasdiqlash kodini yuboring.",
+            "Login va parol shu chatga keladi.",
+          ].join("\n"),
       { reply_markup: ROLE_KEYBOARD },
     )
     return
   }
 
-  if (text === BTN_ORG) {
+  if (isOrgButton(text)) {
     await sendMessage(
       chatId,
-      [
-        "🏢 <b>Organization</b>",
-        "",
-        "Send the 6-digit confirmation code from the platform administrator",
-        "(e.g. <code>048213</code>).",
-      ].join("\n"),
+      lang === "ru"
+        ? [
+            "<b>Организация</b>",
+            "",
+            "Отправьте 6-значный код подтверждения от администратора платформы.",
+            "Пример: <code>048213</code>",
+          ].join("\n")
+        : [
+            "<b>Tashkilot</b>",
+            "",
+            "Platforma administratoridan olgan 6 xonali tasdiqlash kodini yuboring.",
+            "Misol: <code>048213</code>",
+          ].join("\n"),
       { reply_markup: ROLE_KEYBOARD },
     )
     return
   }
 
-  if (text === "/help") {
-    await sendMessage(chatId, "Send your 6-digit confirmation code to receive owner credentials.")
+  if (text === "/help" || text === "/yordam") {
+    await sendMessage(
+      chatId,
+      lang === "ru"
+        ? "Отправьте 6-значный код подтверждения, чтобы получить данные для входа."
+        : "Kirish ma'lumotlarini olish uchun 6 xonali tasdiqlash kodini yuboring.",
+    )
     return
   }
 
   if (tooManyAttempts(chatId)) {
-    await sendMessage(chatId, "⏳ Too many attempts. Wait a minute and try again.")
+    await sendMessage(
+      chatId,
+      lang === "ru"
+        ? "Слишком много попыток. Подождите минуту и попробуйте снова."
+        : "Juda ko'p urinish. Bir daqiqadan so'ng qayta urinib ko'ring.",
+    )
     return
   }
 
-  await redeemOwnerClaim(chatId, text)
+  await redeemOwnerClaim(chatId, text, lang)
 }
 
 async function poll() {

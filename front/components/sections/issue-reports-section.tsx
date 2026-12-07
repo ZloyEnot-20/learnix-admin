@@ -48,6 +48,7 @@ const KIND_LABELS: Record<IssueReportEntry["exerciseKind"], string> = {
   vocabulary: "Vocabulary",
   podcast: "Podcast",
   speaking: "Speaking",
+  listening: "Listening",
 }
 
 function formatDate(value: string): string {

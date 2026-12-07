@@ -320,7 +320,11 @@ export function PanelShellSkeleton() {
 
 export function LoginSkeleton() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+    <div
+      className="flex min-h-screen items-center justify-center bg-slate-100 p-4"
+      aria-busy="true"
+      aria-live="polite"
+    >
       <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <Skeleton className="h-6 w-48" />
         <Skeleton className="mt-2 h-4 w-full" />

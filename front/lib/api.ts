@@ -310,7 +310,12 @@ export const announcementsApi = {
 
 export type IssueReportStatus = "open" | "resolved" | "dismissed"
 
-export type IssueReportExerciseKind = "grammar" | "vocabulary" | "podcast" | "speaking"
+export type IssueReportExerciseKind =
+  | "grammar"
+  | "vocabulary"
+  | "podcast"
+  | "speaking"
+  | "listening"
 
 export interface IssueReportEntry {
   id: string
