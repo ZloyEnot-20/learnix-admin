@@ -10,6 +10,9 @@ import { OwnerClaim } from "../models/OwnerClaim.js"
 import { PlatformUser } from "../models/PlatformUser.js"
 import { Organization } from "../models/Organization.js"
 import { sendMessage, esc } from "../services/telegram.service.js"
+import { hashPassword } from "../utils/password.js"
+import { generatePassword } from "../utils/generate.js"
+import { provisionTenantAdmin } from "../services/tenantProvision.service.js"
 
 const TOKEN = env.telegram.botToken
 const CLAIM_CODE_RE = /^\d{6}$/
@@ -114,7 +117,12 @@ async function redeemOwnerClaim(chatId, rawCode, lang = "uz") {
     return
   }
 
-  const password = claim.password
+  // Issue password only at redeem — never keep plaintext on the claim (LX-240).
+  const password = generatePassword()
+  const passwordHash = await hashPassword(password)
+  owner.passwordHash = passwordHash
+  await owner.save()
+
   claim.usedAt = new Date()
   claim.usedByChatId = chatId
   claim.password = null
@@ -122,7 +130,21 @@ async function redeemOwnerClaim(chatId, rawCode, lang = "uz") {
 
   resetAttempts(chatId)
 
-  const login = owner.login ?? owner.email
+  const login = (owner.login ?? owner.email?.split("@")[0] ?? "").toLowerCase()
+  const email = owner.email?.trim().toLowerCase() ?? `${login}@learnix.local`
+
+  try {
+    await provisionTenantAdmin({
+      orgId: claim.orgId,
+      login,
+      email,
+      name: owner.name,
+      plainPassword: password,
+    })
+  } catch (err) {
+    console.error("[admin-bot] provisionTenantAdmin error:", err.message)
+  }
+
   const orgLabel =
     org
       ? `${org.name} (${org.subdomain}.learnix)`

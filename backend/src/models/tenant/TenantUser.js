@@ -15,6 +15,8 @@ const tenantUserSchema = new Schema(
       required: true,
     },
     passwordHash: { type: String, required: true, select: false },
+    roleId: { type: String, default: null },
+    teaches: { type: Boolean, default: false },
     isPremium: { type: Boolean, default: false },
     joinedAt: { type: Date, index: true },
     deletedAt: { type: Date },

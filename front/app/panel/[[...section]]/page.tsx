@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Megaphone,
   Flag,
+  ShieldAlert,
 } from "lucide-react"
 import { useAuth, isPlatformStaff } from "@/lib/auth-context"
 import { AdminShell, type NavSection } from "@/components/admin-shell"
@@ -23,6 +24,7 @@ import LogsSection from "@/components/sections/logs-section"
 import ConfigSection from "@/components/sections/config-section"
 import AnnouncementsSection from "@/components/sections/announcements-section"
 import IssueReportsSection from "@/components/sections/issue-reports-section"
+import SecuritySection from "@/components/sections/security-section"
 
 const SECTIONS: Record<string, { title: string; subtitle: string }> = {
   dashboard: { title: "Overview", subtitle: "Platform metrics and learning analytics" },
@@ -30,6 +32,10 @@ const SECTIONS: Record<string, { title: string; subtitle: string }> = {
   users: { title: "Platform users", subtitle: "Owners and admins across organizations" },
   billing: { title: "Billing", subtitle: "Subscriptions, payments, trials" },
   logs: { title: "Logs & audit", subtitle: "Activity trail and error logs" },
+  security: {
+    title: "Security",
+    subtitle: "Rate-limit hits and spam attempts — filter by IP, path, or organization",
+  },
   config: { title: "Configuration", subtitle: "Default limits and feature flags" },
   announcements: {
     title: "Announcements",
@@ -58,6 +64,7 @@ const NAV: NavSection[] = [
       { id: "announcements", label: "Announcements", icon: Megaphone },
       { id: "issues", label: "Issue reports", icon: Flag },
       { id: "billing", label: "Billing", icon: CreditCard },
+      { id: "security", label: "Security", icon: ShieldAlert },
       { id: "logs", label: "Logs", icon: ScrollText },
       { id: "config", label: "Configuration", icon: Settings },
     ],
@@ -104,6 +111,7 @@ export default function PanelPage() {
       {active === "users" && <UsersSection />}
       {active === "billing" && <BillingSection />}
       {active === "logs" && <LogsSection />}
+      {active === "security" && <SecuritySection />}
       {active === "config" && <ConfigSection />}
       {active === "announcements" && <AnnouncementsSection />}
       {active === "issues" && <IssueReportsSection />}

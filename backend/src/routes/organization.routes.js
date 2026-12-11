@@ -1,5 +1,5 @@
 import { Router } from "express"
-import { authenticate, isPlatformStaff } from "../middleware/auth.js"
+import { authenticate, isPlatformStaff, isSuperAdmin } from "../middleware/auth.js"
 import { validate } from "../middleware/validate.js"
 import {
   idParamSchema,
@@ -18,6 +18,7 @@ router.get("/:id", validate(idParamSchema), ctrl.getOrganization)
 router.post("/", validate(createOrgSchema), ctrl.createOrganization)
 router.post("/:id/reset-owner-access", validate(idParamSchema), ctrl.resetOwnerAccess)
 router.patch("/:id", validate(updateOrgSchema), ctrl.updateOrganization)
-router.delete("/:id", validate(idParamSchema), ctrl.deleteOrganization)
+// Destructive: only super_admin may delete a center (LX-206).
+router.delete("/:id", isSuperAdmin, validate(idParamSchema), ctrl.deleteOrganization)
 
 export default router

@@ -372,3 +372,68 @@ export const issueReportsApi = {
   update: (id: string, status: IssueReportStatus) =>
     api.patch<IssueReportEntry>(`/issue-reports/${id}`, { status }),
 }
+
+export type SecurityLimiter = "api" | "auth" | "entry_test"
+
+export interface SecurityEventEntry {
+  id: string
+  type: "rate_limit"
+  limiter: SecurityLimiter
+  method: string
+  path: string
+  statusCode: number
+  ip: string | null
+  userAgent: string | null
+  orgId: string | null
+  orgName: string | null
+  userId: string | null
+  userName: string | null
+  userType: string | null
+  limit: number | null
+  windowMs: number | null
+  hitCount: number
+  createdAt: string
+  updatedAt?: string
+}
+
+export interface SecurityStats {
+  events24h: number
+  hits24h: number
+  uniqueIps24h: number
+  uniqueOrgs24h: number
+  topOrg: {
+    orgId: string
+    orgName: string
+    events: number
+    hits: number
+  } | null
+}
+
+export interface SecurityEventListResponse {
+  items: SecurityEventEntry[]
+  total: number
+  page: number
+  pages: number
+}
+
+export const securityApi = {
+  stats: () => api.get<SecurityStats>("/security/stats"),
+  list: (params?: {
+    page?: number
+    limit?: number
+    orgId?: string
+    limiter?: SecurityLimiter | "all"
+    ip?: string
+    search?: string
+  }) => {
+    const qs = new URLSearchParams()
+    if (params?.page) qs.set("page", String(params.page))
+    if (params?.limit) qs.set("limit", String(params.limit))
+    if (params?.orgId) qs.set("orgId", params.orgId)
+    if (params?.limiter && params.limiter !== "all") qs.set("limiter", params.limiter)
+    if (params?.ip) qs.set("ip", params.ip)
+    if (params?.search) qs.set("search", params.search)
+    const q = qs.toString()
+    return api.get<SecurityEventListResponse>(`/security${q ? `?${q}` : ""}`)
+  },
+}

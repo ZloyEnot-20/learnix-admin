@@ -147,6 +147,17 @@ export const errorLogQuerySchema = z.object({
   }),
 })
 
+export const securityQuerySchema = z.object({
+  query: z.object({
+    page: z.coerce.number().int().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+    orgId: z.string().optional(),
+    limiter: z.enum(["api", "auth", "entry_test"]).optional(),
+    ip: z.string().optional(),
+    search: z.string().max(200).optional(),
+  }),
+})
+
 export const createAnnouncementSchema = z.object({
   body: z.object({
     title: z.string().min(1).max(200),
